@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="הלוז שלי">
+    <title>הלוז שלי - תכנון יומי ושבועי</title>
+    
+    <!-- טעינת Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- טעינת גופן Heebo מ-Google Fonts למראה נקי ומודרני בעברית -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- אייקונים של FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4f46e5',
+                        secondary: '#0ea5e9',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white pb-24 transition-colors duration-200">
+
+    <!-- סרגל עליון (Header) -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 px-4 py-3 shadow-sm">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+                    <i class="fa-solid fa-calendar-check text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">הלוז שלי</h1>
+                    <p id="offlineBadge" class="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>מוכן לאופליין</span>
+                    </p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <!-- כפתור חזרה להיום -->
+                <button onclick="goToToday()" class="text-xs font-medium bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition active:scale-95">
+                    היום
+                </button>
+                <!-- כפתור מצב לילה -->
+                <button onclick="toggleDarkMode()" aria-label="החלף ערכת נושא" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition active:scale-95">
+                    <i id="themeIcon" class="fa-solid fa-moon"></i>
+                </button>
+                <!-- כפתור מידע/התקנה -->
+                <button onclick="openInstallModal()" aria-label="הוראות התקנה" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-600 transition active:scale-95">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- תוכן ראשי -->
+    <main id="mainContainer" class="max-w-lg mx-auto px-4 pt-4 transition-all duration-300">
+        
+        <!-- בורר תצוגה (יומי / שבועי) -->
+        <div class="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl flex mb-4">
+            <button id="btnViewDaily" onclick="switchView('daily')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all">
+                תכנון יומי
+            </button>
+            <button id="btnViewWeekly" onclick="switchView('weekly')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                מבט שבועי
+            </button>
+        </div>
+
+        <!-- ניווט שבועי (סרגל 7 ימים) -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-100 dark:border-slate-700/60 mb-5">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <button onclick="changeWeek(-1)" aria-label="שבוע קודם" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <span id="currentMonthYear" class="text-sm font-bold text-slate-700 dark:text-slate-200"></span>
+                <button onclick="changeWeek(1)" aria-label="שבוע הבא" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+            </div>
+            <div id="weekDaysStrip" class="grid grid-cols-7 gap-1 text-center">
+                <!-- ימי השבוע יוזרקו לכאן באמצעות JS -->
+            </div>
+        </div>
+
+        <!-- תצוגה יומית -->
+        <div id="dailyViewSection">
+            <!-- כותרת היום ומד התקדמות -->
+            <div class="flex items-end justify-between mb-3 px-1">
+                <div>
+                    <h2 id="selectedDayTitle" class="text-xl font-bold text-slate-800 dark:text-white">היום</h2>
+                    <p id="selectedDateSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+                </div>
+                <div class="text-left">
+                    <span id="tasksProgressText" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">0/0 הושלמו</span>
+                    <div class="w-24 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
+                        <div id="tasksProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- רשימת המשימות ליום הנבחר -->
+            <div id="dailyTasksList" class="space-y-3">
+                <!-- המשימות יוזרקו לכאן -->
+            </div>
+
+            <!-- מצב ריק (אין משימות) -->
+            <div id="emptyDailyState" class="hidden text-center py-12 px-4 bg-white dark:bg-slate-800/50 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 mt-2">
+                <div class="w-14 h-14 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-500 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                    <i class="fa-regular fa-calendar-plus"></i>
+                </div>
+                <h3 class="font-semibold text-slate-700 dark:text-slate-200 mb-1">הלוז פנוי ליום זה</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">לחץ על כפתור הפלוס למטה כדי להוסיף משימה, פגישה או תזכורת.</p>
+                <button onclick="openTaskModal()" class="text-xs font-semibold bg-indigo-600 text-white px-4 py-2 rounded-xl shadow-sm hover:bg-indigo-700 transition">
+                    + הוסף משימה ראשונה
+                </button>
+            </div>
+        </div>
+
+        <!-- תצוגה שבועית (עמודות לרוחב) -->
+        <div id="weeklyViewSection" class="hidden overflow-x-auto pb-4 -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div id="weeklyColumnsGrid" class="grid grid-cols-7 gap-2.5 min-w-[920px] items-stretch">
+                <!-- עמודות לכל ימי השבוע יוזרקו לכאן -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- כפתור הוספה צף (FAB) -->
+    <button onclick="openTaskModal()" aria-label="הוסף משימה חדשה" class="fixed bottom-6 left-6 z-40 w-14 h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl shadow-lg shadow-indigo-600/40 flex items-center justify-center text-2xl transition-transform hover:scale-105 active:scale-95">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- חלון קופץ (Modal) להוספה / עריכת משימה -->
+    <div id="taskModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl transform transition-transform">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-800 dark:text-white">משימה חדשה</h3>
+                <button onclick="closeTaskModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="taskForm" onsubmit="saveTask(event)" class="space-y-4">
+                <input type="hidden" id="taskId">
+                
+                <!-- כותרת המשימה -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">מה בתכנון? *</label>
+                    <input type="text" id="taskTitle" required placeholder="לדוגמה: אימון כושר, פגישת צוות..." class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+
+                <!-- תאריך ושעה -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">תאריך</label>
+                        <input type="date" id="taskDate" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">שעה (אופציונלי)</label>
+                        <input type="time" id="taskTime" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                </div>
+
+                <!-- קטגוריה / צבע -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">קטגוריה</label>
+                    <div class="grid grid-cols-4 gap-2" id="categorySelector">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="category" value="work" class="peer sr-only" checked>
+                            <div class="text-center py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-900/30 text-xs font-medium transition">
+                                <span class="block w-3 h-3 rounded-full bg-indigo-500 mx-auto mb-1"></span>
+                                עבודה
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="category" value="personal" class="peer sr-only">
+                            <div class="text-center py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-900/30 text-xs font-medium transition">
+                                <span class="block w-3 h-3 rounded-full bg-emerald-500 mx-auto mb-1"></span>
+                                אישי
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="category" value="health" class="peer sr-only">
+                            <div class="text-center py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-600 peer-checked:border-rose-600 peer-checked:bg-rose-50 dark:peer-checked:bg-rose-900/30 text-xs font-medium transition">
+                                <span class="block w-3 h-3 rounded-full bg-rose-500 mx-auto mb-1"></span>
+                                ספורט/בריאות
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="category" value="urgent" class="peer sr-only">
+                            <div class="text-center py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-600 peer-checked:border-amber-600 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-900/30 text-xs font-medium transition">
+                                <span class="block w-3 h-3 rounded-full bg-amber-500 mx-auto mb-1"></span>
+                                חשוב
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- הערות נוספות -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">הערות / פרטים נוספים</label>
+                    <textarea id="taskNotes" rows="2" placeholder="כתובת, ציוד שצריך להביא, או קישור..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"></textarea>
+                </div>
+
+                <!-- כפתורי שמירה -->
+                <div class="pt-2 flex gap-3">
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl shadow-md shadow-indigo-500/30 transition active:scale-95">
+                        שמור בלוז
+                    </button>
+                    <button type="button" onclick="closeTaskModal()" class="px-5 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-200 transition">
+                        ביטול
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- חלון הוראות התקנה לטלפון ועבודה באופליין -->
+    <div id="installModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+                    <i class="fa-solid fa-mobile-screen-button text-xl"></i>
+                    <h3 class="text-lg font-bold text-slate-800 dark:text-white">התקנה בטלפון ואופליין</h3>
+                </div>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4 text-sm text-slate-600 dark:text-slate-300">
+                <p class="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/40 text-xs leading-relaxed">
+                    <i class="fa-solid fa-circle-check ml-1"></i>
+                    <strong>הנתונים שלך נשמרים אוטומטית!</strong> כל משימה שתוסיף נשמרת בזיכרון הפנימי של הטלפון שלך וזמינה גם ללא חיבור לאינטרנט.
+                </p>
+
+                <div>
+                    <h4 class="font-bold text-slate-800 dark:text-white mb-1"><i class="fa-brands fa-apple ml-1"></i> באייפון (Safari):</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-xs">
+                        <li>פתח את האפליקציה בדפדפן <strong>Safari</strong>.</li>
+                        <li>לחץ על כפתור ה<strong>שיתוף</strong> (ריבוע עם חץ למעלה) בתחתית המסך.</li>
+                        <li>גלול מטה ובחר ב-<strong>"הוסף למסך הבית" (Add to Home Screen)</strong>.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-slate-800 dark:text-white mb-1"><i class="fa-brands fa-android ml-1"></i> באנדרואיד (Chrome):</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-xs">
+                        <li>פתח את האפליקציה בדפדפן <strong>Chrome</strong>.</li>
+                        <li>לחץ על <strong>שלוש הנקודות</strong> בפינה העליונה.</li>
+                        <li>בחר ב-<strong>"התקן אפליקציה"</strong> או <strong>"הוסף למסך הבית"</strong>.</li>
+                    </ol>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                    <button onclick="exportData()" class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
+                        <i class="fa-solid fa-download ml-1"></i> גיבוי נתונים (JSON)
+                    </button>
+                    <button onclick="closeInstallModal()" class="bg-indigo-600 text-white px-5 py-2 rounded-xl text-xs font-semibold">
+                        הבנתי, מעולה!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- הודעת טוסט (Toast) לפעולות -->
+    <div id="toast" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-50 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        הפעולה בוצעה בהצלחה
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. הגדרת PWA דינמי (Manifest & Service Worker)
+        // מאפשר התקנה ועבודה באופליין מתוך קובץ יחיד
+        // ==========================================
+        function setupPWA() {
+            // יצירת אייקון SVG מקודד עבור האפליקציה
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#4f46e5"/><path fill="#ffffff" d="M152 64c13.3 0 24 10.7 24 24v24h160V88c0-13.3 10.7-24 24-24s24 10.7 24 24v24h32c35.3 0 64 28.7 64 64v240c0 35.3-28.7 64-64 64H96c-35.3 0-64-28.7-64-64V176c0-35.3 28.7-64 64-64h32V88c0-13.3 10.7-24 24-24zm-56 144v208c0 8.8 7.2 16 16 16h288c8.8 0 16-7.2 16-16V208H96zm245.3 69.3l-96 96c-6.2 6.2-16.4 6.2-22.6 0l-48-48c-6.2-6.2-6.2-16.4 0-22.6s16.4-6.2 22.6 0L234 339.4l84.7-84.7c6.2-6.2 16.4-6.2 22.6 0s6.2 16.4 0 22.6z"/></svg>`;
+            const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+
+            // הוספת אייקון לאפל
+            const appleIcon = document.createElement('link');
+            appleIcon.rel = 'apple-touch-icon';
+            appleIcon.href = iconUrl;
+            document.head.appendChild(appleIcon);
+
+            // יצירת Web App Manifest דינמי
+            const manifest = {
+                name: "הלוז שלי - תכנון יומי ושבועי",
+                short_name: "הלוז שלי",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#f8fafc",
+                theme_color: "#4f46e5",
+                dir: "rtl",
+                lang: "he",
+                icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+
+            // רישום Service Worker בסיסי לשמירת קבצים במטמון (Cache) לעבודה באופליין
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                const swCode = `
+                    const CACHE_NAME = 'my-schedule-v1';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(
+                            caches.match(e.request).then((response) => {
+                                return response || fetch(e.request).then((fetchRes) => {
+                                    return caches.open(CACHE_NAME).then((cache) => {
+                                        if(e.request.method === 'GET') {
+                                            cache.put(e.request, fetchRes.clone());
+                                        }
+                                        return fetchRes;
+                                    });
+                                });
+                            }).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {
+                    // התעלמות משגיאות בסביבות תצוגה מקדימה מוגבלות
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. ניהול מצב (State) ונתונים ב-LocalStorage
+        // ==========================================
+        const STORAGE_KEY = 'my_daily_weekly_schedule_v1';
+        let tasks = [];
+        let selectedDate = new Date(); // היום הנבחר כברירת מחדל הוא היום
+        let currentWeekStart = getStartOfWeek(new Date());
+        let currentView = 'daily'; // 'daily' או 'weekly'
+
+        const hebrewDays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+        const hebrewShortDays = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+        const hebrewMonths = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+        const categoryConfig = {
+            work: { label: 'עבודה', color: 'bg-indigo-500', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
+            personal: { label: 'אישי', color: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' },
+            health: { label: 'ספורט/בריאות', color: 'bg-rose-500', badge: 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' },
+            urgent: { label: 'חשוב', color: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' }
+        };
+
+        // טעינת נתונים מהזיכרון המקומי
+        function loadTasks() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    tasks = JSON.parse(saved);
+                } else {
+                    // יצירת משימות דוגמה להדגמה בהפעלה ראשונה
+                    const todayStr = formatDateISO(new Date());
+                    tasks = [
+                        {
+                            id: 'demo-1',
+                            title: 'תכנון מטרות לשבוע הקרוב',
+                            date: todayStr,
+                            time: '09:00',
+                            category: 'work',
+                            notes: 'לעבור על המשימות החשובות ולתעדף אותן',
+                            completed: true
+                        },
+                        {
+                            id: 'demo-2',
+                            title: 'אימון כושר / הליכה',
+                            date: todayStr,
+                            time: '18:30',
+                            category: 'health',
+                            notes: 'לא לשכוח בקבוק מים',
+                            completed: false
+                        }
+                    ];
+                    saveTasksToStorage();
+                }
+            } catch (e) {
+                console.error('שגיאה בטעינת נתונים:', e);
+                tasks = [];
+            }
+        }
+
+        // שמירת נתונים לזיכרון המקומי
+        function saveTasksToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            } catch (e) {
+                showToast('שגיאה בשמירת הנתונים במכשיר');
+            }
+        }
+
+        // ==========================================
+        // 3. פונקציות עזר לתאריכים
+        // ==========================================
+        function formatDateISO(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getStartOfWeek(date) {
+            const d = new Date(date);
+            const day = d.getDay(); // 0 = יום ראשון
+            d.setDate(d.getDate() - day);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function isSameDay(d1, d2) {
+            return d1.getFullYear() === d2.getFullYear() &&
+                   d1.getMonth() === d2.getMonth() &&
+                   d1.getDate() === d2.getDate();
+        }
+
+        // ==========================================
+        // 4. רינדור ממשק המשתמש (UI)
+        // ==========================================
+        function renderAll() {
+            renderWeekStrip();
+            if (currentView === 'daily') {
+                renderDailyView();
+            } else {
+                renderWeeklyView();
+            }
+        }
+
+        // רינדור סרגל 7 הימים העליון
+        function renderWeekStrip() {
+            const strip = document.getElementById('weekDaysStrip');
+            strip.innerHTML = '';
+            const today = new Date();
+
+            // עדכון כותרת חודש ושנה
+            const midWeek = new Date(currentWeekStart);
+            midWeek.setDate(midWeek.getDate() + 3);
+            document.getElementById('currentMonthYear').textContent = `${hebrewMonths[midWeek.getMonth()]} ${midWeek.getFullYear()}`;
+
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(currentWeekStart);
+                dayDate.setDate(currentWeekStart.getDate() + i);
+                const dateStr = formatDateISO(dayDate);
+                
+                const isSelected = isSameDay(dayDate, selectedDate);
+                const isToday = isSameDay(dayDate, today);
+                const dayTasks = tasks.filter(t => t.date === dateStr);
+                const hasTasks = dayTasks.length > 0;
+                const allCompleted = hasTasks && dayTasks.every(t => t.completed);
+
+                const btn = document.createElement('button');
+                btn.onclick = () => selectDate(dayDate);
+                btn.className = `flex flex-col items-center justify-center py-2 rounded-xl transition-all relative ${
+                    isSelected 
+                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30 font-bold scale-105' 
+                        : isToday 
+                            ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 font-semibold' 
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-700/50 text-slate-600 dark:text-slate-300'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-[11px] opacity-80 mb-1">${hebrewShortDays[i]}</span>
+                    <span class="text-sm">${dayDate.getDate()}</span>
+                    <span class="w-1.5 h-1.5 rounded-full mt-1 ${
+                        !hasTasks ? 'opacity-0' : 
+                        isSelected ? 'bg-white' : 
+                        allCompleted ? 'bg-emerald-500' : 'bg-indigo-500'
+                    }"></span>
+                `;
+                strip.appendChild(btn);
+            }
+        }
+
+        // רינדור התצוגה היומית
+        function renderDailyView() {
+            const dateStr = formatDateISO(selectedDate);
+            const dayName = hebrewDays[selectedDate.getDay()];
+            const isToday = isSameDay(selectedDate, new Date());
+
+            document.getElementById('selectedDayTitle').textContent = `יום ${dayName}${isToday ? ' (היום)' : ''}`;
+            document.getElementById('selectedDateSubtitle').textContent = `${selectedDate.getDate()} ב${hebrewMonths[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+
+            // סינון ומיון משימות לפי שעה
+            const dayTasks = tasks
+                .filter(t => t.date === dateStr)
+                .sort((a, b) => {
+                    if (!a.time && !b.time) return 0;
+                    if (!a.time) return 1;
+                    if (!b.time) return -1;
+                    return a.time.localeCompare(b.time);
+                });
+
+            // עדכון מד התקדמות
+            const completedCount = dayTasks.filter(t => t.completed).length;
+            const totalCount = dayTasks.length;
+            document.getElementById('tasksProgressText').textContent = `${completedCount}/${totalCount} הושלמו`;
+            const percentage = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
+            document.getElementById('tasksProgressBar').style.width = `${percentage}%`;
+
+            const listContainer = document.getElementById('dailyTasksList');
+            const emptyState = document.getElementById('emptyDailyState');
+            listContainer.innerHTML = '';
+
+            if (dayTasks.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                dayTasks.forEach(task => {
+                    const cat = categoryConfig[task.category] || categoryConfig.work;
+                    const card = document.createElement('div');
+                    card.className = `group bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-700/60 flex items-start gap-3.5 transition-all ${
+                        task.completed ? 'opacity-60' : ''
+                    }`;
+
+                    card.innerHTML = `
+                        <!-- כפתור סימון בוצע -->
+                        <button onclick="toggleTaskComplete('${task.id}')" aria-label="סמן כהושלם" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                            task.completed 
+                                ? 'bg-emerald-500 border-emerald-500 text-white' 
+                                : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'
+                        }">
+                            ${task.completed ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                        </button>
+
+                        <!-- תוכן המשימה -->
+                        <div class="flex-1 min-w-0" onclick="editTask('${task.id}')">
+                            <div class="flex items-center gap-2 mb-1 flex-wrap">
+                                ${task.time ? `<span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-md"><i class="fa-regular fa-clock ml-1"></i>${task.time}</span>` : ''}
+                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md ${cat.badge}">${cat.label}</span>
+                            </div>
+                            <h4 class="font-bold text-base text-slate-800 dark:text-slate-100 break-words ${task.completed ? 'line-through text-slate-400' : ''}">
+                                ${escapeHTML(task.title)}
+                            </h4>
+                            ${task.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 break-words leading-relaxed">${escapeHTML(task.notes)}</p>` : ''}
+                        </div>
+
+                        <!-- כפתורי פעולה (עריכה ומחיקה) -->
+                        <div class="flex flex-col gap-1">
+                            <button onclick="editTask('${task.id}')" aria-label="ערוך" class="p-1.5 text-slate-400 hover:text-indigo-600 transition">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button onclick="deleteTask('${task.id}')" aria-label="מחק" class="p-1.5 text-slate-400 hover:text-rose-600 transition">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    `;
+                    listContainer.appendChild(card);
+                });
+            }
+        }
+
+        // רינדור התצוגה השבועית (עמודות לרוחב)
+        function renderWeeklyView() {
+            const container = document.getElementById('weeklyColumnsGrid');
+            container.innerHTML = '';
+            const today = new Date();
+
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(currentWeekStart);
+                dayDate.setDate(currentWeekStart.getDate() + i);
+                const dateStr = formatDateISO(dayDate);
+                const isToday = isSameDay(dayDate, today);
+
+                const dayTasks = tasks
+                    .filter(t => t.date === dateStr)
+                    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+                const dayCol = document.createElement('div');
+                dayCol.className = `bg-white dark:bg-slate-800 rounded-2xl p-2.5 shadow-sm border flex flex-col min-h-[340px] ${
+                    isToday ? 'border-indigo-500 ring-1 ring-indigo-500/30 bg-indigo-50/10' : 'border-slate-100 dark:border-slate-700/60'
+                }`;
+
+                let tasksHTML = '';
+                if (dayTasks.length === 0) {
+                    tasksHTML = `<div class="flex-1 flex items-center justify-center text-center py-6"><p class="text-[11px] text-slate-400 italic">פנוי</p></div>`;
+                } else {
+                    tasksHTML = `<div class="space-y-2 mt-2 flex-1">` + dayTasks.map(t => {
+                        const cat = categoryConfig[t.category] || categoryConfig.work;
+                        return `
+                            <div onclick="toggleTaskComplete('${t.id}')" class="p-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600/40 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition group">
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="w-2 h-2 rounded-full flex-shrink-0 ${cat.color}"></span>
+                                    ${t.time ? `<span class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">${t.time}</span>` : ''}
+                                </div>
+                                <p class="text-xs font-medium leading-snug break-words ${t.completed ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}">
+                                    ${escapeHTML(t.title)}
+                                </p>
+                            </div>
+                        `;
+                    }).join('') + `</div>`;
+                }
+
+                dayCol.innerHTML = `
+                    <!-- כותרת העמודה -->
+                    <div class="text-center pb-2 border-b border-slate-100 dark:border-slate-700 cursor-pointer" onclick="jumpToDay('${dateStr}')">
+                        <div class="text-xs font-bold ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-800 dark:text-white'}">
+                            יום ${hebrewDays[i]}
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5 flex items-center justify-center gap-1">
+                            <span>${dayDate.getDate()}/${dayDate.getMonth() + 1}</span>
+                            ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block"></span>' : ''}
+                        </div>
+                    </div>
+
+                    <!-- רשימת משימות בעמודה -->
+                    ${tasksHTML}
+
+                    <!-- כפתור הוספה מהיר בתחתית העמודה -->
+                    <button onclick="openTaskModalForDate('${dateStr}')" class="mt-2 w-full py-1.5 rounded-xl bg-slate-50 dark:bg-slate-700/40 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-300 text-xs font-medium transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
+                        <span>הוסף</span>
+                    </button>
+                `;
+                container.appendChild(dayCol);
+            }
+        }
+
+        // ==========================================
+        // 5. פעולות משתמש (ניווט, הוספה, עריכה, מחיקה)
+        // ==========================================
+        function switchView(view) {
+            currentView = view;
+            const mainContainer = document.getElementById('mainContainer');
+            const btnDaily = document.getElementById('btnViewDaily');
+            const btnWeekly = document.getElementById('btnViewWeekly');
+            const dailySec = document.getElementById('dailyViewSection');
+            const weeklySec = document.getElementById('weeklyViewSection');
+
+            if (view === 'daily') {
+                mainContainer.classList.remove('max-w-6xl');
+                mainContainer.classList.add('max-w-lg');
+                btnDaily.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all';
+                btnWeekly.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                dailySec.classList.remove('hidden');
+                weeklySec.classList.add('hidden');
+            } else {
+                mainContainer.classList.remove('max-w-lg');
+                mainContainer.classList.add('max-w-6xl');
+                btnWeekly.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition-all';
+                btnDaily.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                weeklySec.classList.remove('hidden');
+                dailySec.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        function selectDate(date) {
+            selectedDate = new Date(date);
+            if (currentView === 'weekly') {
+                switchView('daily');
+            } else {
+                renderAll();
+            }
+        }
+
+        function jumpToDay(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            selectedDate = new Date(y, m - 1, d);
+            switchView('daily');
+        }
+
+        function changeWeek(offset) {
+            currentWeekStart.setDate(currentWeekStart.getDate() + (offset * 7));
+            selectedDate.setDate(selectedDate.getDate() + (offset * 7));
+            renderAll();
+        }
+
+        function goToToday() {
+            const today = new Date();
+            selectedDate = today;
+            currentWeekStart = getStartOfWeek(today);
+            renderAll();
+            showToast('חזרת להיום');
+        }
+
+        // פתיחת חלון הוספת משימה
+        function openTaskModal() {
+            document.getElementById('taskForm').reset();
+            document.getElementById('taskId').value = '';
+            document.getElementById('modalTitle').textContent = 'משימה חדשה';
+            document.getElementById('taskDate').value = formatDateISO(selectedDate);
+            document.getElementById('taskModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('taskTitle').focus(), 100);
+        }
+
+        function openTaskModalForDate(dateStr) {
+            openTaskModal();
+            document.getElementById('taskDate').value = dateStr;
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').classList.add('hidden');
+        }
+
+        // שמירת משימה (חדשה או עריכה)
+        function saveTask(e) {
+            e.preventDefault();
+            const id = document.getElementById('taskId').value;
+            const title = document.getElementById('taskTitle').value.trim();
+            const date = document.getElementById('taskDate').value;
+            const time = document.getElementById('taskTime').value;
+            const category = document.querySelector('input[name="category"]:checked').value;
+            const notes = document.getElementById('taskNotes').value.trim();
+
+            if (!title || !date) return;
+
+            if (id) {
+                // עדכון משימה קיימת
+                const index = tasks.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    tasks[index] = { ...tasks[index], title, date, time, category, notes };
+                    showToast('המשימה עודכנה');
+                }
+            } else {
+                // הוספת משימה חדשה
+                const newTask = {
+                    id: 'task-' + Date.now(),
+                    title,
+                    date,
+                    time,
+                    category,
+                    notes,
+                    completed: false
+                };
+                tasks.push(newTask);
+                showToast('המשימה נוספה ללוז');
+            }
+
+            // עדכון התאריך הנבחר לתאריך המשימה
+            const [y, m, d] = date.split('-').map(Number);
+            selectedDate = new Date(y, m - 1, d);
+            currentWeekStart = getStartOfWeek(selectedDate);
+
+            saveTasksToStorage();
+            closeTaskModal();
+            renderAll();
+        }
+
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            document.getElementById('taskId').value = task.id;
+            document.getElementById('modalTitle').textContent = 'עריכת משימה';
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskDate').value = task.date;
+            document.getElementById('taskTime').value = task.time || '';
+            document.getElementById('taskNotes').value = task.notes || '';
+            
+            const radio = document.querySelector(`input[name="category"][value="${task.category}"]`);
+            if (radio) radio.checked = true;
+
+            document.getElementById('taskModal').classList.remove('hidden');
+        }
+
+        function toggleTaskComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasksToStorage();
+                renderAll();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasksToStorage();
+            renderAll();
+            showToast('המשימה נמחקה');
+        }
+
+        // ==========================================
+        // 6. מצב לילה, חלון התקנה וגיבוי
+        // ==========================================
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem('theme_dark', isDark ? '1' : '0');
+            updateThemeIcon(isDark);
+        }
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('themeIcon');
+            icon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+        }
+
+        function openInstallModal() {
+            document.getElementById('installModal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('installModal').classList.add('hidden');
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(tasks, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `backup_schedule_${formatDateISO(new Date())}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast('קובץ הגיבוי ירד למכשיר');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // בדיקת מצב חיבור לאינטרנט ועדכון החיווי
+        function updateOnlineStatus() {
+            const badge = document.getElementById('offlineBadge');
+            if (navigator.onLine) {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span><span>מסונכרן ומוכן לאופליין</span>`;
+                badge.className = "text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium";
+            } else {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span><span>מצב אופליין פעיל</span>`;
+                badge.className = "text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 font-medium";
+            }
+        }
+
+        // אתחול בעת טעינת העמוד
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPWA();
+            
+            // שחזור מצב לילה
+            if (localStorage.getItem('theme_dark') === '1' || 
+               (!localStorage.getItem('theme_dark') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon(true);
+            }
+
+            loadTasks();
+            renderAll();
+            updateOnlineStatus();
+
+            window.addEventListener('online', updateOnlineStatus);
+            window.addEventListener('offline', updateOnlineStatus);
+        });
+    </script>
+</body>
+</html>
